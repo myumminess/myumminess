@@ -27,3 +27,11 @@ uploads/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Node, secrets, and local MCP state
+node_modules/
+.env
+.env.local
+.env.*.local
+mcp-server/.local-store.json
+

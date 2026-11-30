@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -307,7 +307,7 @@ const Icon = ({name, size=16, stroke=1.8}) => {
 
 
 /* ============ GitHub API ============ */
-const REPO = 'esigura/myumminess';
+const REPO = 'myumminess/myumminess';
 const GH_BRANCH = 'main';
 const GH_API = 'https://api.github.com';
 
@@ -525,6 +525,9 @@ const NAV = [
     { id:"reels", label:"Reels & videos", icon:"reel" },
     { id:"testimonials", label:"Testimonials", icon:"quote" },
   ]},
+  { group:"Growth", items:[
+    { id:"distribution", label:"Distribution & Shopee", icon:"external" },
+  ]},
   { group:"Assets", items:[
     { id:"media", label:"Media library", icon:"media" },
   ]},
@@ -535,7 +538,7 @@ const NAV = [
 
 function Sidebar({route, setRoute, onLogout, ghUser, counts}){
   const c = counts || {};
-  const liveCount = {recipes:c.recipes,products:c.products,posts:c.posts,reels:c.reels,testimonials:c.testimonials,media:c.media};
+  const liveCount = {recipes:c.recipes,products:c.products,posts:c.posts,reels:c.reels,testimonials:c.testimonials,media:c.media,distribution:c.distribution};
   const initials = ghUser ? ghUser.login.slice(0,2).toUpperCase() : 'GH';
   const displayName = ghUser ? (ghUser.name || ghUser.login) : 'GitHub user';
   return (
@@ -2152,6 +2155,252 @@ function SettingsView({data, setData, toast}){
   );
 }
 
+/* ============ Distribution & Shopee Affiliate Hub ============ */
+function DistributionView({ghAffLinks, setGhAffLinks, toast}){
+  const SITE = 'https://www.myumminess.com';
+  const linksMap = (ghAffLinks && ghAffLinks.map) ? ghAffLinks.map : {};
+  const linkList = Object.values(linksMap);
+
+  const [newName, setNewName] = useState('');
+  const [newSlug, setNewSlug] = useState('');
+  const [newUrl, setNewUrl]   = useState('');
+  const [saving, setSaving]   = useState(false);
+
+  const [selSlug, setSelSlug]   = useState(linkList[0]?.slug || '');
+  const [brief, setBrief]       = useState('');
+  const [price, setPrice]       = useState('Xem trên Shopee');
+  const [angle, setAngle]       = useState('review');
+  const [dmKey, setDmKey]       = useState('LINK');
+  const [pattern, setPattern]   = useState('staggered_10m');
+  const [startVn, setStartVn]   = useState(() => {
+    const vn = new Date(Date.now() + 7 * 3600 * 1000);
+    return vn.toISOString().slice(0, 16).replace('T', ' ');
+  });
+  const [approved, setApproved] = useState({fb:false, ig:false, threads:false, tiktok:false});
+
+  const makeSlug = (s) => String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+
+  const copyText = (txt, label) => {
+    navigator.clipboard && navigator.clipboard.writeText(txt).then(()=>toast('Copied ' + label + ' ✓')).catch(()=>toast('Copy failed'));
+  };
+
+  const handleAddLink = async () => {
+    const slug = makeSlug(newSlug || newName);
+    if (!newName.trim() || !slug || !newUrl.trim()) {
+      toast('Enter product name and Shopee URL');
+      return;
+    }
+    setSaving(true);
+    try {
+      const updated = {
+        ...linksMap,
+        [slug]: {
+          slug,
+          product_name: newName.trim(),
+          shopee_short_url: newUrl.trim(),
+          channel_urls: {},
+          active: true,
+        },
+      };
+      const res = await ghWrite('content/affiliate-links.json', updated, ghAffLinks.sha, 'Affiliate: save /go/' + slug);
+      setGhAffLinks({ sha: res.content.sha, map: updated });
+      setSelSlug(slug);
+      setNewName(''); setNewSlug(''); setNewUrl('');
+      toast('Saved /go/' + slug + ' ✓ — live in ~20s');
+    } catch (e) {
+      toast('Save failed: ' + e.message);
+    }
+    setSaving(false);
+  };
+
+  const activeLink = linksMap[selSlug] || linkList[0] || null;
+  const chUrl = (src) => activeLink ? `${SITE}/go/${activeLink.slug}?src=${src}` : `${SITE}/go/<slug>?src=${src}`;
+
+  const presetOffsets = {
+    simultaneous:  { website:0, facebook:0,  threads:0,    instagram:0,    tiktok:0 },
+    staggered_10m: { website:0, facebook:10, threads:20,   instagram:30,   tiktok:40 },
+    staggered_2h:  { website:0, facebook:10, threads:120,  instagram:240,  tiktok:360 },
+    staggered_1d:  { website:0, facebook:10, threads:1440, instagram:1450, tiktok:1460 },
+  }[pattern] || { website:0, facebook:10, threads:20, instagram:30, tiktok:40 };
+
+  const formatOffsetVn = (mins) => {
+    try {
+      const base = new Date(startVn.replace(' ','T') + ':00+07:00');
+      if (isNaN(base.getTime())) return '+' + mins + 'm';
+      const d = new Date(base.getTime() + (mins + 420) * 60000);
+      return d.toISOString().slice(0,16).replace('T',' ') + ' (UTC+7)';
+    } catch { return '+' + mins + 'm'; }
+  };
+
+  const pName = activeLink ? activeLink.product_name : 'Sản phẩm';
+  const pBrief = brief.trim() || 'Món tủ My dùng hằng ngày cho lối sống xanh - sạch - khỏe, gọn nhẹ và dễ duy trì lâu dài.';
+  const hooks = {
+    review:  { fb:`Mấy keo hỏi My hoài về ${pName}, nay dùng đủ lâu mới dám lên bài review thật lòng cho cả nhà nè 🌿✨`, ig:`Dùng ${pName} xong mới hiểu sao mấy chị em hay hỏi xin link hoài luôn á 🌿`, th:`Mấy keo nào đang ngắm ${pName} mà còn lăn tăn thì đọc nhanh 3 điểm My thích nhất nha 👇`, tt:`[Hook 3s] Mấy keo ơi, ${pName} này có thực sự đáng tiền không? Test nhanh cùng My nha!` },
+    recipe:  { fb:`Trời SG nắng kiểu này chỉ muốn làm món healthy nhanh gọn — bí quyết của My nằm ở ${pName} đó 🥣✨`, ig:`5 phút xong bữa ngon lành không áp lực với ${pName} — mấy keo lưu lại làm liền nha 🥑`, th:`Sáng nay lại bày biện với ${pName}, công nhận ăn healthy mà chọn đúng đồ thì nhàn hơn hẳn mấy keo ạ.`, tt:`[Hook 3s] Bữa healthy 5 phút cho mấy keo bận rộn — điểm ăn tiền nằm ở ${pName}!` },
+    deal:    { fb:`Báo nhẹ mấy keo nè: ${pName} món tủ nhà My đang có giá siêu êm trên Shopee, ai hay dùng thì tranh thủ gom luôn nha 🛒💚`, ig:`Deal đẹp cho món tủ ${pName} hôm nay — mấy keo lưu lại kẻo hết mã nha ✨`, th:`Mấy keo ổn ko? 😂 Báo gấp là ${pName} nhà My hay dùng đang có deal ngon trên Shopee nha.`, tt:`[Hook 3s] Canh mãi mới thấy ${pName} xuống giá đẹp vậy — mấy keo bấm giỏ hàng góc trái nha!` },
+    routine: { fb:`Sống xanh - sạch - khỏe đâu cần cầu kỳ, một góc nhỏ routine mỗi ngày của My luôn có mặt ${pName} 🌿`, ig:`Routine tối giản mà vui vẻ mỗi ngày của My cùng ${pName} ✨`, th:`Bận tới đâu My vẫn giữ đúng 1 thói quen nhỏ với ${pName}, nhẹ người hơn hẳn á mấy keo.`, tt:`[Hook 3s] 1 món nhỏ xíu trong routine mỗi ngày của My mà ai qua nhà cũng hỏi: ${pName}!` },
+  }[angle];
+
+  const fbBody = `${hooks.fb}\n\n${pBrief}\n\nQuan điểm của My vẫn vậy: ăn uống hay chăm sóc bản thân phải vui, gọn và duy trì được lâu dài mới là chân ái 💚\n👉 My để sẵn link Shopee chính hãng ở bình luận đầu tiên bên dưới cho mấy keo tiện xem giá & săn mã nha!\n\n#myumminess #myngonlanh #healthyvn #shopeeaffiliate #affiliate`;
+  const fbCmt  = `Link Shopee chính hãng ${pName} My mua ở đây nha mấy keo 🛒✨:\n${chUrl('fb_cmt')}\n(Nhớ bấm thêm voucher Shopee Video/Shopee Live cho hời hơn nữa nhé!)`;
+  const igCap  = `${hooks.ig}\n\n${pBrief}\n\n💬 Comment "${dmKey}" bên dưới My gửi thẳng link Shopee chính hãng vào tin nhắn cho mấy keo nha!\n🔗 Hoặc bấm link ở Bio → mục Shop (myumminess.com/Shop.html) 🌿\n\n#myumminess #healthyvn #shopeeaffiliate #affiliate`;
+  const igDm   = `Cảm ơn bạn đã nhắn My nha 💚 Link Shopee chính hãng cho ${pName} ở đây nè: ${chUrl('ig_dm')}`;
+  const thP1   = `${hooks.th}\n\n${pBrief}\n\nLink My mua chính hãng để ngay reply bên dưới nha 👇`;
+  const thP2   = `Link Shopee ${pName} đây nè mấy keo: ${chUrl('threads')}\n(${price} — nhớ áp voucher trước khi chốt đơn nha! #affiliate)`;
+  const ttScript = `${hooks.tt}\n• 3-15s: Quay cận cảnh cách My dùng ${pName} — ${pBrief}\n• 15-25s: Nêu 1 điểm ưng nhất + 1 lưu ý thật lòng.\n• 25-30s: CTA — "Link Shopee / giỏ hàng My gắn sẵn, mấy keo tham khảo nha!"\nLink: ${chUrl('tt_aff')}`;
+
+  return (
+    <div>
+      <div className="ph">
+        <div>
+          <div className="ek">Growth · {linkList.length} branded links · UTC+7 (Asia/Ho_Chi_Minh)</div>
+          <h1>Distribution & Shopee Affiliate Hub</h1>
+          <p>Manage branded <code>myumminess.com/go/&lt;slug&gt;</code> redirects and generate platform-native Vietnamese KOL campaigns in your Saigon Chị Ba voice.</p>
+        </div>
+      </div>
+
+      {/* Section 1: Add / Sync Branded Shopee Link */}
+      <div className="card" style={{marginBottom:20}}>
+        <div className="card-head">
+          <h3>Add Branded Shopee Link (/go/&lt;slug&gt;)</h3>
+          <span className="hint">Syncs directly to content/affiliate-links.json on GitHub</span>
+        </div>
+        <div className="card-body">
+          <div className="grid-2" style={{gap:12}}>
+            <div className="fld"><label>Product name</label><input value={newName} onChange={e=>{setNewName(e.target.value); if(!newSlug) setNewSlug(makeSlug(e.target.value));}} placeholder="e.g. Mật Hoa Dừa VIETNIPA"/></div>
+            <div className="fld"><label>Branded slug (/go/…)</label><input value={newSlug} onChange={e=>setNewSlug(makeSlug(e.target.value))} placeholder="vietnipa-coconut-syrup"/></div>
+            <div className="fld full"><label>Shopee Affiliate URL (s.shopee.vn/…)</label><input type="url" value={newUrl} onChange={e=>setNewUrl(e.target.value)} placeholder="https://s.shopee.vn/…"/></div>
+          </div>
+          <div style={{marginTop:12,display:'flex',gap:10,alignItems:'center'}}>
+            <button className="btn btn-primary" disabled={saving} onClick={handleAddLink}>{saving ? 'Saving…' : 'Save & Deploy /go/ Link'}</button>
+            {newSlug && <span className="hint">Live URL: <code>{SITE}/go/{newSlug}</code></span>}
+          </div>
+        </div>
+      </div>
+
+      {/* Section 2: Branded Links Table with 1-click Channel Attribution Copy */}
+      <div className="card" style={{marginBottom:20}}>
+        <div className="card-head">
+          <h3>Active Branded Links ({linkList.length})</h3>
+          <span className="hint">Click any channel badge to copy its tracked /go/ link</span>
+        </div>
+        <div className="card-body" style={{padding:0,overflowX:'auto'}}>
+          <table className="tbl">
+            <thead><tr><th>Product</th><th>Branded Slug</th><th>Copy Channel Links (SubID)</th></tr></thead>
+            <tbody>
+              {linkList.map(lk => (
+                <tr key={lk.slug}>
+                  <td><div className="title">{lk.product_name}</div><div className="sub">{lk.shopee_short_url}</div></td>
+                  <td><code>/go/{lk.slug}</code></td>
+                  <td>
+                    <div style={{display:'flex',flexWrap:'wrap',gap:6}}>
+                      {[['Web','web_shop'],['FB 1st Cmt','fb_cmt'],['IG Story','ig_story'],['IG DM','ig_dm'],['Threads','threads'],['TikTok Aff','tt_aff']].map(([lbl,src])=>(
+                        <button key={src} className="btn btn-ghost btn-sm" onClick={()=>copyText(`${SITE}/go/${lk.slug}?src=${src}`, `${lk.slug} (${lbl})`)}>{lbl}</button>
+                      ))}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Section 3: Vietnamese Medium-Oriented Campaign Studio */}
+      <div className="card">
+        <div className="card-head">
+          <h3>Vietnamese Campaign Studio (Chị Ba Voice + UTC+7 Scheduler)</h3>
+          <span className="hint">Draft → Approve before publishing</span>
+        </div>
+        <div className="card-body">
+          <div className="grid-2" style={{gap:12,marginBottom:16}}>
+            <div className="fld">
+              <label>Product link</label>
+              <select value={activeLink?.slug || ''} onChange={e=>setSelSlug(e.target.value)}>
+                {linkList.map(l=><option key={l.slug} value={l.slug}>{l.product_name} (/go/{l.slug})</option>)}
+              </select>
+            </div>
+            <div className="fld">
+              <label>Content angle</label>
+              <select value={angle} onChange={e=>setAngle(e.target.value)}>
+                <option value="review">Review thật lòng</option>
+                <option value="recipe">Công thức healthy</option>
+                <option value="deal">Săn deal Shopee</option>
+                <option value="routine">Routine mỗi ngày</option>
+              </select>
+            </div>
+            <div className="fld"><label>Price / size</label><input value={price} onChange={e=>setPrice(e.target.value)}/></div>
+            <div className="fld"><label>IG Comment-to-DM keyword</label><input value={dmKey} onChange={e=>setDmKey(e.target.value)}/></div>
+            <div className="fld">
+              <label>Schedule pattern (UTC+7 Vietnam)</label>
+              <select value={pattern} onChange={e=>setPattern(e.target.value)}>
+                <option value="simultaneous">Simultaneous (all at +0m)</option>
+                <option value="staggered_10m">Staggered (+10 min apart)</option>
+                <option value="staggered_2h">Staggered (+2 hours apart)</option>
+                <option value="staggered_1d">Staggered (+1 day apart)</option>
+              </select>
+            </div>
+            <div className="fld"><label>Start time (YYYY-MM-DD HH:mm UTC+7)</label><input value={startVn} onChange={e=>setStartVn(e.target.value)}/></div>
+            <div className="fld full"><label>Brief / Personal note (Vietnamese)</label><textarea rows={2} value={brief} onChange={e=>setBrief(e.target.value)} placeholder="e.g. Ngọt thanh tự nhiên, pha sinh tố hay yến mạch qua đêm đều siêu hợp..."/></div>
+          </div>
+
+          <div className="grid-2" style={{gap:14}}>
+            {/* Facebook Card */}
+            <div className="card" style={{padding:14}}>
+              <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}>
+                <strong>Facebook (@myngonlanh) · {formatOffsetVn(presetOffsets.facebook)}</strong>
+                <button className={'chip ' + (approved.fb ? 'live' : '')} style={{cursor:'pointer',border:'none'}} onClick={()=>setApproved(a=>({...a,fb:!a.fb}))}>{approved.fb ? 'Approved ✓' : 'Draft'}</button>
+              </div>
+              <pre style={{whiteSpace:'pre-wrap',fontSize:12,background:'var(--surface-2)',padding:10,borderRadius:8,marginBottom:8}}>{fbBody}</pre>
+              <div style={{fontSize:11,color:'var(--muted)',marginBottom:4}}>1st Comment (avoids reach throttling):</div>
+              <pre style={{whiteSpace:'pre-wrap',fontSize:12,background:'var(--surface-2)',padding:10,borderRadius:8,marginBottom:8}}>{fbCmt}</pre>
+              <div style={{display:'flex',gap:8}}>
+                <button className="btn btn-ghost btn-sm" onClick={()=>copyText(fbBody,'FB Post')}>Copy Post</button>
+                <button className="btn btn-ghost btn-sm" onClick={()=>copyText(fbCmt,'FB 1st Comment')}>Copy 1st Comment</button>
+              </div>
+            </div>
+
+            {/* Instagram Card */}
+            <div className="card" style={{padding:14}}>
+              <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}>
+                <strong>Instagram (@myumminess) · {formatOffsetVn(presetOffsets.instagram)}</strong>
+                <button className={'chip ' + (approved.ig ? 'live' : '')} style={{cursor:'pointer',border:'none'}} onClick={()=>setApproved(a=>({...a,ig:!a.ig}))}>{approved.ig ? 'Approved ✓' : 'Draft'}</button>
+              </div>
+              <pre style={{whiteSpace:'pre-wrap',fontSize:12,background:'var(--surface-2)',padding:10,borderRadius:8,marginBottom:8}}>{igCap}</pre>
+              <div style={{fontSize:11,color:'var(--muted)',marginBottom:4}}>Story Sticker URL & Comment-to-DM Reply:</div>
+              <pre style={{whiteSpace:'pre-wrap',fontSize:12,background:'var(--surface-2)',padding:10,borderRadius:8,marginBottom:8}}>{`Story Sticker: ${chUrl('ig_story')}\nDM Auto-Reply: ${igDm}`}</pre>
+              <div style={{display:'flex',gap:8}}>
+                <button className="btn btn-ghost btn-sm" onClick={()=>copyText(igCap,'IG Caption')}>Copy Caption</button>
+                <button className="btn btn-ghost btn-sm" onClick={()=>copyText(igDm,'IG DM Reply')}>Copy DM Reply</button>
+              </div>
+            </div>
+
+            {/* Threads Card */}
+            <div className="card" style={{padding:14}}>
+              <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}>
+                <strong>Threads · {formatOffsetVn(presetOffsets.threads)}</strong>
+                <button className={'chip ' + (approved.threads ? 'live' : '')} style={{cursor:'pointer',border:'none'}} onClick={()=>setApproved(a=>({...a,threads:!a.threads}))}>{approved.threads ? 'Approved ✓' : 'Draft'}</button>
+              </div>
+              <pre style={{whiteSpace:'pre-wrap',fontSize:12,background:'var(--surface-2)',padding:10,borderRadius:8,marginBottom:8}}>{`[1/2] ${thP1}\n\n[2/2] ${thP2}`}</pre>
+              <button className="btn btn-ghost btn-sm" onClick={()=>copyText(thP1 + '\n\n---\n\n' + thP2,'Threads micro-thread')}>Copy Thread</button>
+            </div>
+
+            {/* TikTok Affiliate Card */}
+            <div className="card" style={{padding:14}}>
+              <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}>
+                <strong>TikTok Affiliate (Dedicated) · {formatOffsetVn(presetOffsets.tiktok)}</strong>
+                <button className={'chip ' + (approved.tiktok ? 'live' : '')} style={{cursor:'pointer',border:'none'}} onClick={()=>setApproved(a=>({...a,tiktok:!a.tiktok}))}>{approved.tiktok ? 'Approved ✓' : 'Draft'}</button>
+              </div>
+              <pre style={{whiteSpace:'pre-wrap',fontSize:12,background:'var(--surface-2)',padding:10,borderRadius:8,marginBottom:8}}>{ttScript}</pre>
+              <button className="btn btn-ghost btn-sm" onClick={()=>copyText(ttScript,'TikTok Affiliate Script')}>Copy 30s Script</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ============ Root ============ */
 function App(){
   const [authed, setAuthed]       = useState(false);
@@ -2163,6 +2412,7 @@ function App(){
   const [ghRecList, setGhRecList]  = useState({sha:undefined, items:[]});
   const [ghProds, setGhProds]     = useState({sha:undefined, items:[]});
   const [ghShopCats, setGhShopCats] = useState({sha:undefined, items:[]});
+  const [ghAffLinks, setGhAffLinks] = useState({sha:undefined, map:{}});
   const [ghPosts, setGhPosts]     = useState([]);
   const [ghReels, setGhReels]     = useState({sha:undefined, items:[]});
   const [ghTestim, setGhTestim]   = useState([]);
@@ -2176,7 +2426,7 @@ function App(){
   const doLoadGitHub = async () => {
     setLoading(true);
     try {
-      const [pages, recListFile, prodsFile, posts, reels, testim, media, commits, catsFile] = await Promise.all([
+      const [pages, recListFile, prodsFile, posts, reels, testim, media, commits, catsFile, affLinksFile] = await Promise.all([
         loadPagesFromGitHub(),
         ghRead('content/recipes-list.json').catch(()=>null),
         ghRead('content/products-list.json').catch(()=>null),
@@ -2186,11 +2436,13 @@ function App(){
         loadMediaFromGitHub('Website'),
         loadCommitsFromGitHub(12),
         ghRead('content/categories.json').catch(()=>null),
+        ghRead('content/affiliate-links.json').catch(()=>null),
       ]);
       setGhPages(pages);
       setGhRecList(recListFile ? {sha:recListFile.sha, items:Array.isArray(recListFile.data)?recListFile.data:[]} : {sha:undefined,items:[]});
       setGhProds(prodsFile ? {sha:prodsFile.sha, items:Array.isArray(prodsFile.data)?prodsFile.data:[]} : {sha:undefined,items:[]});
       setGhShopCats(catsFile ? {sha:catsFile.sha, items:Array.isArray(catsFile.data)?catsFile.data:[]} : {sha:undefined,items:[]});
+      setGhAffLinks(affLinksFile ? {sha:affLinksFile.sha, map:(affLinksFile.data && typeof affLinksFile.data === 'object') ? affLinksFile.data : {}} : {sha:undefined,map:{}});
       setGhPosts(posts);
       setGhReels(reels ? {sha:reels.sha, items:Array.isArray(reels.data)?reels.data:[]} : {sha:undefined,items:[]}); setGhTestim(testim); setGhMedia(media); setGhCommits(commits);
     } catch(e) { console.error('GitHub load error:', e); showToast('Could not load content from GitHub'); }
@@ -2257,12 +2509,12 @@ function App(){
 
   if (!authed) return <Login />;
 
-  const crumbs = {dashboard:'Dashboard',pages:'Pages',recipes:'Recipes',products:'Shop products',categories:'Shop categories',posts:'Blog posts',reels:'Reels',testimonials:'Testimonials',media:'Media library',settings:'Settings'};
+  const crumbs = {dashboard:'Dashboard',pages:'Pages',recipes:'Recipes',products:'Shop products',categories:'Shop categories',posts:'Blog posts',reels:'Reels',testimonials:'Testimonials',distribution:'Distribution & Shopee',media:'Media library',settings:'Settings'};
   const crumb = sub ? (crumbs[route] + ' / ' + (sub==='home'?'Home':sub)) : crumbs[route];
 
   return (
     <div className="app">
-      <Sidebar route={route} setRoute={r=>{setRoute(r);setSub(null)}} onLogout={handleLogout} ghUser={ghUser} counts={{recipes:ghRecList.items.length,products:ghProds.items.length,categories:ghShopCats.items.length,posts:ghPosts.length,reels:ghReels.items.length,testimonials:ghTestim.length,media:ghMedia.length}}/>
+      <Sidebar route={route} setRoute={r=>{setRoute(r);setSub(null)}} onLogout={handleLogout} ghUser={ghUser} counts={{recipes:ghRecList.items.length,products:ghProds.items.length,categories:ghShopCats.items.length,posts:ghPosts.length,reels:ghReels.items.length,testimonials:ghTestim.length,distribution:Object.keys(ghAffLinks.map||{}).length,media:ghMedia.length}}/>
       <div className="main">
         <Topbar crumb={crumb} loading={loading}/>
         <div className="pageview">
@@ -2275,6 +2527,7 @@ function App(){
           {route==="posts"        && <BlogView toast={showToast} ghItems={ghPosts} onSave={saveEntry} onDelete={deleteEntry}/>}
           {route==="reels"        && <ReelsView data={data} toast={showToast} ghReelsList={ghReels} setGhReelsList={setGhReels} ghMedia={ghMedia} setGhMedia={setGhMedia}/>}
           {route==="testimonials" && <TestimonialsView data={data} toast={showToast} ghItems={ghTestim} onSave={saveEntry} onDelete={deleteEntry}/>}
+          {route==="distribution" && <DistributionView ghAffLinks={ghAffLinks} setGhAffLinks={setGhAffLinks} toast={showToast}/>}
           {route==="media"        && <MediaView ghMedia={ghMedia} setGhMedia={setGhMedia} toast={showToast}/>}
           {route==="settings"     && <SettingsView data={data} setData={setData} toast={showToast}/>}
         </div>

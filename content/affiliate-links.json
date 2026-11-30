@@ -1,0 +1,42 @@
+{
+  "vietnipa-coconut-syrup": {
+    "slug": "vietnipa-coconut-syrup",
+    "product_id": 9,
+    "product_name": "VIETNIPA Coconut Syrup",
+    "shopee_short_url": "https://s.shopee.vn/2VnyvYysAb",
+    "channel_urls": {},
+    "active": true
+  },
+  "hengyu-bijen-chocolates": {
+    "slug": "hengyu-bijen-chocolates",
+    "product_id": 11,
+    "product_name": "Hengyu Bijen Chocolates",
+    "shopee_short_url": "https://s.shopee.vn/6AhHIRwCEE",
+    "channel_urls": {},
+    "active": true
+  },
+  "vinamilk-low-sugar-milk": {
+    "slug": "vinamilk-low-sugar-milk",
+    "product_id": 12,
+    "product_name": "Vinamilk Low Sugar Milk",
+    "shopee_short_url": "https://s.shopee.vn/70GOI0f9db",
+    "channel_urls": {},
+    "active": true
+  },
+  "silicone-sleeve-tumbler-set": {
+    "slug": "silicone-sleeve-tumbler-set",
+    "product_id": 13,
+    "product_name": "Silicone Sleeve Tumbler Set",
+    "shopee_short_url": "https://s.shopee.vn/AKWqG7tGbM",
+    "channel_urls": {},
+    "active": true
+  },
+  "elixir-tone-up-sunscreen": {
+    "slug": "elixir-tone-up-sunscreen",
+    "product_id": 16,
+    "product_name": "Elixir Tone-Up Sunscreen",
+    "shopee_short_url": "https://s.shopee.vn/8V5C4fFwCa",
+    "channel_urls": {},
+    "active": true
+  }
+}

@@ -1,6 +1,6 @@
 backend:
   name: github
-  repo: esigura/myumminess
+  repo: myumminess/myumminess
   branch: main
   base_url: https://www.myumminess.com
   auth_endpoint: /api/auth

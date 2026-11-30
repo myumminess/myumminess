@@ -1,0 +1,15 @@
+{
+  "name": "myumminess-distribution-mcp",
+  "version": "1.0.0",
+  "description": "MCP server for Myumminess Shopee Affiliate VN link hub, Vietnamese medium-oriented content adaptation, and staggered multi-channel distribution.",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node test/e2e.test.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "zod": "^3.24.2"
+  }
+}

@@ -2,6 +2,7 @@
   "outputDirectory": ".",
   "buildCommand": null,
   "rewrites": [
-    { "source": "/recipes/:slug", "destination": "/recipe.html?slug=:slug" }
+    { "source": "/recipes/:slug", "destination": "/recipe.html?slug=:slug" },
+    { "source": "/go/:slug", "destination": "/api/go?slug=:slug" }
   ]
 }
